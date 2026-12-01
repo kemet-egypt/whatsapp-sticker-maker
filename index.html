@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صانع ملصقات واتساب من الفيديو</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f1ec;color:#222}
+header{background:#1d1a17;color:#fff;padding:14px 18px;font-size:18px;font-weight:700}
+header small{display:block;font-weight:400;opacity:.7;font-size:12px;margin-top:2px}
+main{max-width:1100px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px #0001}
+.card h2{margin:0 0 10px;font-size:15px}
+label{display:block;font-size:13px;margin:8px 0 3px;color:#555}
+input[type=number],select{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font:inherit;background:#fff}
+input[type=range]{width:100%;direction:ltr}
+.row{display:flex;gap:8px;align-items:end}.row>*{flex:1}
+button,.btn{font:inherit;border:0;border-radius:8px;padding:10px 12px;background:#2f9e5b;color:#fff;cursor:pointer;font-weight:600;text-decoration:none;display:inline-block;text-align:center}
+button.sec{background:#e6e0d6;color:#222}
+button:disabled{opacity:.45;cursor:default}
+video{width:100%;max-height:300px;background:#000;border-radius:10px}
+.note{font-size:12px;color:#666;margin-top:6px;line-height:1.7}
+.warn{background:#fff3cd;color:#664d03;padding:8px;border-radius:8px;font-size:13px;margin-top:8px}
+.info{background:#e7f3ff;color:#0a3d62;padding:8px;border-radius:8px;font-size:13px;margin-top:8px;line-height:1.7}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.radio{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px}
+.checker{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px;border-radius:10px;display:inline-block}
+#out img{width:256px;height:256px;display:block}
+#prog{height:8px;background:#e6e0d6;border-radius:6px;overflow:hidden;margin-top:8px;display:none}
+#prog i{display:block;height:100%;width:0;background:#2f9e5b}
+@media(max-width:480px){.row{flex-direction:column;align-items:stretch}}
+.hide{display:none}
+audio{width:100%;margin-top:6px}
+</style>
+</head>
+<body>
+<header>صانع ملصقات واتساب من الفيديو<small>بدون ذكاء اصطناعي ولا رفع للإنترنت: كل حاجة بتتعمل على جهازك</small></header>
+<main>
+<div class="card">
+<h2>1) ارفع الفيديو</h2>
+<input type="file" id="vf" accept="video/*">
+<video id="v" controls playsinline class="hide"></video>
+<div id="meta" class="note"></div>
+<h2 style="margin-top:14px">2) اختار الجزء (حد أقصى 10 ثواني)</h2>
+<label>البداية: <b id="sv">0.0</b> ث</label><input type="range" id="s" min="0" max="1" step="0.05" value="0" disabled>
+<label>النهاية: <b id="ev">0.0</b> ث</label><input type="range" id="e" min="0" max="1" step="0.05" value="1" disabled>
+<div class="btns">
+<button class="sec" id="setS" disabled>خد الوقت الحالي كبداية</button>
+<button class="sec" id="setE" disabled>خد الوقت الحالي كنهاية</button>
+<button class="sec" id="play" disabled>شغّل الجزء</button>
+</div>
+<div class="note" id="dur"></div>
+</div>
+<div class="card">
+<h2>3) الصوت</h2>
+<div class="radio"><input type="radio" name="snd" id="n0" value="none" checked><label for="n0" style="margin:0">بدون صوت</label></div>
+<div class="radio"><input type="radio" name="snd" id="n1" value="orig"><label for="n1" style="margin:0">صوت الفيديو الأصلي (نفس الجزء)</label></div>
+<div class="radio"><input type="radio" name="snd" id="n2" value="up"><label for="n2" style="margin:0">صوت من ملف أرفعه</label></div>
+<div id="upbox" class="hide"><input type="file" id="af" accept="audio/*,video/*"><label>يبدأ الصوت من الثانية: <b id="aov">0.0</b></label><input type="range" id="ao" min="0" max="1" step="0.05" value="0"></div>
+<h2 style="margin-top:14px">4) الإعدادات</h2>
+<div class="row"><div><label>النوع</label><select id="mode"><option value="anim">ملصق متحرك</option><option value="still">ملصق ثابت (الفريم الحالي)</option></select></div>
+<div><label>الشكل</label><select id="fit"><option value="cover">قص الأطراف (يملأ المربع)</option><option value="contain">كامل الكادر (شفاف حواليه)</option></select></div></div>
+<div class="row"><div><label>الفريمات في الثانية</label><select id="fps"><option>8</option><option>10</option><option selected>12</option><option>15</option></select></div></div>
+<div class="btns"><button id="go" disabled>اعمل الملصق</button></div>
+<div id="prog"><i></i></div>
+<div id="msg" class="note"></div>
+<div id="out"></div>
+<div class="info" id="specs">مواصفات واتساب (من التوثيق الرسمي): ملصق متحرك WebP مربع 512×512، حجمه 500 كيلو أو أقل، ومدته 10 ثواني أو أقل. الثابت 100 كيلو أو أقل. الموقع بيظبط الجودة تلقائياً عشان يدخل في الحد.<br>
+<b>الصوت:</b> ملف الملصق نفسه (WebP) مفيهوش صوت أبداً. واتساب بدأ يطلّع ميزة "ملصق بصوت" تجريبياً (نوفمبر 2026) وبتتعمل جوه واتساب نفسه: ملصقات ← إنشاء ملصق ← اختار الفيديو ← زرار الصوت. عشان كده الموقع بيطلّع كمان فيديو قصير بالصوت المختار تدخله في ميزة واتساب دي.</div>
+</div>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+var v=$('v'),dur=0,file=null,audBuf=null,audSrc=null,ACX=null;
+function fmt(x){return Number(x).toFixed(1)}
+function msg(t,w){$('msg').className=w?'warn':'note';$('msg').textContent=t}
+function prog(p){$('prog').style.display=p==null?'none':'block';$('prog').firstChild.style.width=((p||0)*100)+'%'}
+function upd(changed){
+ var s=+$('s').value,e=+$('e').value;
+ if(changed==='s'&&e<=s)e=Math.min(dur,s+0.1);
+ if(changed==='e'&&s>=e)s=Math.max(0,e-0.1);
+ if(e-s>10){if(changed==='s')e=s+10;else s=e-10}
+ $('s').value=s;$('e').value=e;$('sv').textContent=fmt(s);$('ev').textContent=fmt(e);
+ var d=e-s;$('dur').textContent='طول الجزء: '+fmt(d)+' ثانية'+(d>10?' (أكتر من 10)':'');
+ if(changed&&Math.abs(v.currentTime-(changed==='s'?s:e))>0.04)v.currentTime=changed==='s'?s:e;
+ $('aov').textContent=fmt($('ao').value);
+}
+$('s').oninput=function(){upd('s')};$('e').oninput=function(){upd('e')};$('ao').oninput=function(){upd()};
+$('setS').onclick=function(){$('s').value=v.currentTime;upd('s')};
+$('setE').onclick=function(){$('e').value=v.currentTime;upd('e')};
+$('play').onclick=function(){v.currentTime=+$('s').value;v.muted=false;v.play();var e=+$('e').value;
+ var f=function(){if(v.currentTime>=e||v.paused){v.pause();v.removeEventListener('timeupdate',f)}};v.addEventListener('timeupdate',f)};
+document.querySelectorAll('input[name=snd]').forEach(function(r){r.onchange=function(){$('upbox').className=document.querySelector('input[name=snd]:checked').value==='up'?'':'hide'}});
+$('vf').onchange=function(){
+ file=this.files[0];if(!file)return;audBuf=null;
+ v.src=URL.createObjectURL(file);v.className='';
+ v.onloadedmetadata=function(){dur=v.duration;
+  ['s','e','setS','setE','play','go'].forEach(function(i){$(i).disabled=false});
+  $('s').max=$('e').max=dur;$('s').value=0;$('e').value=Math.min(dur,5);
+  $('meta').textContent=(file.name)+' | '+fmt(dur)+' ث | '+v.videoWidth+'×'+v.videoHeight;
+  upd('e');v.currentTime=0};
+ v.onerror=function(){msg('المتصفح مش قادر يفتح الفيديو ده. جرّب MP4.',1)};
+};
+function getCtx(){if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();return ACX}
+function decodeFile(f){return f.arrayBuffer().then(function(b){return getCtx().decodeAudioData(b)})}
+$('af').onchange=function(){var f=this.files[0];if(!f)return;msg('بقرأ الصوت...');
+ decodeFile(f).then(function(b){audBuf=b;$('ao').max=Math.max(0,b.duration-0.1);$('ao').value=0;upd();msg('الصوت جاهز: '+fmt(b.duration)+' ث')}).catch(function(){audBuf=null;msg('معرفتش أقرأ ملف الصوت ده.',1)})};
+function seek(t){return new Promise(function(res){var h=function(){v.removeEventListener('seeked',h);res()};v.addEventListener('seeked',h);v.currentTime=t})}
+function drawTo(cv,fit){var g=cv.getContext('2d');g.clearRect(0,0,512,512);var w=v.videoWidth,h=v.videoHeight;
+ var sc=fit==='cover'?Math.max(512/w,512/h):Math.min(512/w,512/h);var dw=w*sc,dh=h*sc;
+ g.imageSmoothingQuality='high';g.drawImage(v,(512-dw)/2,(512-dh)/2,dw,dh)}
+function blobOf(cv,q){return new Promise(function(r){cv.toBlob(r,'image/webp',q)})}
+function u32(n){return [n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255]}
+function u24(n){return [n&255,(n>>8)&255,(n>>16)&255]}
+function chunk(tag,data){var n=data.length,pad=n&1,o=new Uint8Array(8+n+pad);
+ for(var i=0;i<4;i++)o[i]=tag.charCodeAt(i);o.set(u32(n),4);o.set(data,8);return o}
+function cat(a){var n=0;a.forEach(function(x){n+=x.length});var o=new Uint8Array(n),p=0;a.forEach(function(x){o.set(x,p);p+=x.length});return o}
+function frameChunks(u8){ // chunks of a static webp except VP8X
+ var p=12,out=[];while(p<u8.length){var n=u8[p+4]|(u8[p+5]<<8)|(u8[p+6]<<16)|(u8[p+7]<<24>>>0);var t=String.fromCharCode(u8[p],u8[p+1],u8[p+2],u8[p+3]);
+  var tot=8+n+(n&1);if(t==='ALPH'||t==='VP8 '||t==='VP8L')out.push(u8.subarray(p,p+tot));p+=tot}return cat(out)}
+function hasAlpha(u8){return u8[20]&0x10}
+function muxAnim(frames,delay){
+ var parts=[];var vp8x=new Uint8Array(10);vp8x[0]=0x12;vp8x.set(u24(511),4);vp8x.set(u24(511),7);
+ parts.push(chunk('VP8X',vp8x));
+ var an=new Uint8Array(6);parts.push(chunk('ANIM',an));
+ frames.forEach(function(f){var d=frameChunks(f);var h=new Uint8Array(16);h.set(u24(511),6);h.set(u24(511),9);h.set(u24(delay),12);h[15]=2;
+  var p=new Uint8Array(16+d.length);p.set(h);p.set(d,16);parts.push(chunk('ANMF',p))});
+ var body=cat(parts);var riff=new Uint8Array(12+body.length);
+ riff.set([82,73,70,70]);riff.set(u32(4+body.length),4);riff.set([87,69,66,80],8);riff.set(body,12);return riff}
+async function buf(b){return new Uint8Array(await b.arrayBuffer())}
+function wav(bufr,t0,t1,off){ // mono 16-bit
+ var sr=bufr.sampleRate,a=Math.floor(t0*sr),n=Math.min(Math.floor((t1-t0)*sr),bufr.length-a);if(n<1)return null;
+ var ch=bufr.numberOfChannels,mono=new Float32Array(n);
+ for(var c=0;c<ch;c++){var d=bufr.getChannelData(c);for(var i=0;i<n;i++)mono[i]+=d[a+i]/ch}
+ var o=new DataView(new ArrayBuffer(44+n*2));var w=function(p,s){for(var i=0;i<s.length;i++)o.setUint8(p+i,s.charCodeAt(i))};
+ w(0,'RIFF');o.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,1,true);
+ o.setUint32(24,sr,true);o.setUint32(28,sr*2,true);o.setUint16(32,2,true);o.setUint16(34,16,true);w(36,'data');o.setUint32(40,n*2,true);
+ for(var i=0;i<n;i++){var x=Math.max(-1,Math.min(1,mono[i]));o.setInt16(44+i*2,x<0?x*32768:x*32767,true)}
+ return new Blob([o.buffer],{type:'audio/wav'})}
+function link(blob,name,label,cls){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.className='btn '+(cls||'');a.textContent=label+' ('+Math.round(blob.size/1024)+' ك)';return a}
+async function recordVideo(t0,t1,fit,abuf,aoff){
+ var cv=document.createElement('canvas');cv.width=cv.height=512;var cs=cv.captureStream(30);
+ var src=null,dest=null;
+ if(abuf){var cx=getCtx();dest=cx.createMediaStreamDestination();src=cx.createBufferSource();src.buffer=abuf;src.connect(dest);dest.stream.getAudioTracks().forEach(function(t){cs.addTrack(t)})}
+ var mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].filter(function(m){return window.MediaRecorder&&MediaRecorder.isTypeSupported(m)})[0];
+ if(!mt)return null;var rec=new MediaRecorder(cs,{mimeType:mt,videoBitsPerSecond:1500000}),ch=[];
+ rec.ondataavailable=function(e){if(e.data.size)ch.push(e.data)};
+ var done=new Promise(function(r){rec.onstop=r});
+ await seek(t0);v.muted=true;rec.start();if(src){getCtx().resume();src.start(0,aoff,t1-t0)}
+ await v.play();
+ await new Promise(function(res){var f=function(){drawTo(cv,fit);if(v.currentTime>=t1||v.ended){res();return}requestAnimationFrame(f)};f()});
+ v.pause();rec.stop();await done;
+ return {blob:new Blob(ch,{type:mt.split(';')[0]}),ext:(rec.mimeType||mt).indexOf('mp4')>=0?'mp4':'webm'}}
+$('go').onclick=async function(){
+ var go=this;go.disabled=true;$('out').innerHTML='';
+ try{
+ var t0=+$('s').value,t1=+$('e').value,fit=$('fit').value,mode=$('mode').value,snd=document.querySelector('input[name=snd]:checked').value;
+ var probe=document.createElement('canvas');probe.width=probe.height=64;
+ var tb=await blobOf(probe,.5);if(!tb||tb.type!=='image/webp'){msg('المتصفح ده (غالباً سفاري/آيفون) مش بيطلّع WebP. افتح الموقع من كروم.',1);go.disabled=false;return}
+ var cv=document.createElement('canvas');cv.width=cv.height=512;
+ var out=$('out'),wrap=document.createElement('div');
+ var abuf=null,aoff=0;
+ if(snd==='orig'){msg('بجهّز صوت الفيديو...');try{abuf=await decodeFile(file)}catch(x){msg('معرفتش أطلّع صوت من الفيديو ده (يمكن مفيهوش صوت).',1)}}
+ if(snd==='up'){if(!audBuf){msg('ارفع ملف الصوت الأول.',1);go.disabled=false;return}abuf=audBuf}
+ var sT0=snd==='orig'?t0:+$('ao').value;
+ var d=t1-t0;
+ if(mode==='still'){
+  drawTo(cv,fit);var q=.9,b;do{b=await blobOf(cv,q);q-=.1}while(b.size>100*1024&&q>.05);
+  var st=document.createElement('div');st.className='checker';var im=new Image();im.src=URL.createObjectURL(b);st.appendChild(im);wrap.appendChild(st);
+  var bt=document.createElement('div');bt.className='btns';bt.appendChild(link(b,'sticker.webp','تنزيل الملصق WebP'));wrap.appendChild(bt);
+  msg('تمام: '+Math.round(b.size/1024)+' ك (الحد 100 ك)'+(b.size>100*1024?' لسه أكبر من الحد':''));
+ }else{
+  if(d>10.001){msg('الجزء أطول من 10 ثواني.',1);go.disabled=false;return}
+  var fps=+$('fps').value,n=Math.max(1,Math.round(d*fps)),bm=[];
+  msg('بسحب الفريمات...');
+  for(var i=0;i<n;i++){await seek(Math.min(t0+i/fps,dur-0.001));drawTo(cv,fit);bm.push(await createImageBitmap(cv));prog(i/n*.5)}
+  var tries=[[.8,1],[.65,1],[.5,1],[.4,1],[.3,1],[.4,2],[.25,2],[.15,2],[.3,3],[.15,3]];
+  var best=null,used=null;
+  for(var k=0;k<tries.length;k++){var tq=tries[k][0],step=tries[k][1];var fr=[];
+   var c2=document.createElement('canvas');c2.width=c2.height=512;var g2=c2.getContext('2d');
+   for(var i=0;i<bm.length;i+=step){g2.clearRect(0,0,512,512);g2.drawImage(bm[i],0,0);fr.push(await buf(await blobOf(c2,tq)))}
+   var w=muxAnim(fr,Math.round(1000/fps*step));best=w;used={q:tq,fps:fps/step};
+   prog(.5+.5*(k+1)/tries.length);msg('جرّبت جودة '+Math.round(tq*100)+'% و'+fmt(fps/step)+' فريم/ث: '+Math.round(w.length/1024)+' ك');
+   if(w.length<=490*1024)break}
+  var wb=new Blob([best],{type:'image/webp'});
+  var st=document.createElement('div');st.className='checker';var im=new Image();im.src=URL.createObjectURL(wb);st.appendChild(im);wrap.appendChild(st);
+  var bt=document.createElement('div');bt.className='btns';bt.appendChild(link(wb,'sticker.webp','تنزيل الملصق المتحرك WebP'));wrap.appendChild(bt);
+  var okSize=best.length<=500*1024;
+  msg('الملصق: '+Math.round(best.length/1024)+' ك، '+fmt(d)+' ث، جودة '+Math.round(used.q*100)+'%، '+fmt(used.fps)+' فريم/ث'+(okSize?' (داخل حد واتساب 500 ك)':' (لسه أكبر من 500 ك، قصّر الجزء)'),!okSize);
+  bm.forEach(function(b){b.close&&b.close()});
+ }
+ if(abuf&&mode==='anim'){
+  var wv=wav(abuf,sT0,sT0+d);
+  if(wv){var bt2=document.createElement('div');bt2.className='btns';bt2.appendChild(link(wv,'sticker-sound.wav','تنزيل الصوت WAV','sec'));wrap.appendChild(bt2);
+   var au=document.createElement('audio');au.controls=true;au.src=URL.createObjectURL(wv);wrap.appendChild(au)}
+  msg('بسجّل فيديو قصير بالصوت (بياخد '+fmt(d)+' ثانية)...');
+  var rv=await recordVideo(t0,t1,fit,abuf,sT0);
+  if(rv){var bt3=document.createElement('div');bt3.className='btns';bt3.appendChild(link(rv.blob,'sticker-with-sound.'+rv.ext,'تنزيل فيديو بالصوت للميزة بتاعة واتساب'));wrap.appendChild(bt3);
+   var vv=document.createElement('video');vv.controls=true;vv.src=URL.createObjectURL(rv.blob);vv.style.maxWidth='256px';wrap.appendChild(vv)}
+  msg('خلصت.');
+ }
+ out.appendChild(wrap);prog();
+ }catch(x){msg('حصلت مشكلة: '+x.message,1);prog()}
+ go.disabled=false;
+};
+</script>
+</body>
+</html>
